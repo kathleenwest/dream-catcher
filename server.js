@@ -40,6 +40,35 @@ app.get('/health', async (req, res) => {
   }
 })
 
+// shutdown endpoint: delete after testing
+app.get('/shutdown', (req, res) => {
+  console.log('=== MANUAL SHUTDOWN TRIGGERED ===');
+  res.send('Shutting down...');
+  
+  setTimeout(() => {
+    process.kill(process.pid, 'SIGTERM');
+  }, 100);
+});
+
+process.on('SIGTERM', gracefulShutdown);
+
+async function gracefulShutdown() {
+ console.log('SIGTERM received, shutting down gracefully');
+  // Close the server first (stop accepting new connections)
+ server.close(() => {
+   console.log('HTTP server closed');
+ });
+  // Then close database pool
+ try {
+   await pool.end();
+   console.log('Database pool closed');
+   process.exit(0)
+ } catch (error) {
+   console.error('Error closing database pool:', error);
+   process.exit(1)
+ }
+}
+
 // API Routes
 app.use('/api/dreams', dreamsRouter);
 
